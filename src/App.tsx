@@ -21,8 +21,10 @@ function App() {
   const [time, setTime] = useState(new Date());
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [batsKey, setBatsKey] = useState(0);
-  const [weatherCondition, setWeatherCondition] = useState<WeatherCondition>("clear");
+  const [ batsKey, setBatsKey ] = useState(0);
+  const [ weatherCondition, setWeatherCondition ] = useState<WeatherCondition>("clear");
+  const [ location, setLocation ] = useState<string>("");
+  const [ temp, setTemp ] = useState<number | null>(null);
 
   const playSpookySound = useCallback(() => {
     try {
@@ -157,6 +159,12 @@ function App() {
         const geoData = await geoRes.json();
         const lat = geoData.latitude;
         const lon = geoData.longitude;
+        
+        if (geoData.city && geoData.region) {
+          setLocation(`${geoData.city}, ${geoData.region}`);
+        } else if (geoData.city || geoData.region) {
+          setLocation(geoData.city || geoData.region);
+        }
 
         // 2. Fetch weather from Open-Meteo
         const weatherRes = await fetch(
@@ -165,6 +173,7 @@ function App() {
         if (!weatherRes.ok) return;
         const weatherData = await weatherRes.json();
         const code = weatherData.current_weather.weathercode;
+        setTemp(weatherData.current_weather.temperature);
 
         // 3. Map WMO Weather codes to our conditions
         // WMO codes: https://open-meteo.com/en/docs
@@ -330,14 +339,23 @@ function App() {
       <WeatherEffects condition={weatherCondition} isDay={isDay} />
 
       {/* Weather Icon Indicator - To show API is working */}
-      <div className="absolute top-4 left-4 z-50 flex items-center gap-2 p-2 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white/70">
-        {weatherCondition === 'rain' && <CloudRain className="w-5 h-5" />}
-        {weatherCondition === 'storm' && <CloudLightning className="w-5 h-5" />}
-        {weatherCondition === 'snow' && <Snowflake className="w-5 h-5" />}
-        {weatherCondition === 'wind' && <Wind className="w-5 h-5" />}
-        {weatherCondition === 'fog' && <CloudFog className="w-5 h-5" />}
-        {weatherCondition === 'clear' && (isDay ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />)}
-        <span className="text-xs uppercase tracking-widest font-bold pr-2">{weatherCondition}</span>
+      <div className="absolute top-4 left-4 z-50 flex flex-col gap-1">
+        <div className="flex items-center gap-2 p-2 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white/70">
+          {weatherCondition === 'rain' && <CloudRain className="w-5 h-5" />}
+          {weatherCondition === 'storm' && <CloudLightning className="w-5 h-5" />}
+          {weatherCondition === 'snow' && <Snowflake className="w-5 h-5" />}
+          {weatherCondition === 'wind' && <Wind className="w-5 h-5" />}
+          {weatherCondition === 'fog' && <CloudFog className="w-5 h-5" />}
+          {weatherCondition === 'clear' && (isDay ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />)}
+          <span className="text-xs uppercase tracking-widest font-bold pr-2">
+            {weatherCondition} {temp !== null && `• ${temp}°C`}
+          </span>
+        </div>
+        {location && (
+          <div className="px-3 py-1 rounded-full bg-black/10 backdrop-blur-sm text-[10px] text-white/50 uppercase tracking-[0.2em] font-medium border border-white/5 self-start">
+            {location}
+          </div>
+        )}
       </div>
 
       {/* Sun or Moon */}
